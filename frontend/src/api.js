@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || "https://orderpilot-backend-a7s9.onrender.com";
+const BASE_URL = import.meta.env.VITE_API_URL || "https://orderpilot-backend-a7s9.onrender.com";
 
 const getHeaders = () => {
   const token = localStorage.getItem("token");
