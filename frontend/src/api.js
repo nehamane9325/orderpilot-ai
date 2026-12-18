@@ -1,4 +1,8 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "https://orderpilot-backend-a7s9.onrender.com";
+const RAW_URL = (
+  import.meta.env.VITE_API_URL || "https://orderpilot-backend-a7s9.onrender.com"
+).replace(/\/+$/, "");
+
+const BASE_URL = RAW_URL.endsWith("/api") ? RAW_URL : `${RAW_URL}/api`;
 
 const getHeaders = () => {
   const token = localStorage.getItem("token");
@@ -8,6 +12,22 @@ const getHeaders = () => {
   };
 };
 
+const parseResponse = async (res, fallbackMessage) => {
+  const text = await res.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { message: text };
+    }
+  }
+  if (!res.ok) {
+    throw new Error(data?.message || `${fallbackMessage} (HTTP ${res.status})`);
+  }
+  return data;
+};
+
 export const api = {
   async register(name, email, password) {
     const res = await fetch(`${BASE_URL}/auth/register`, {
@@ -15,9 +35,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, email, password }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Registration failed");
-    return data;
+    return parseResponse(res, "Registration failed");
   },
 
   async login(email, password) {
@@ -26,15 +44,12 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Invalid email or password");
-    return data;
+    return parseResponse(res, "Invalid email or password");
   },
 
   async getOrders() {
     const res = await fetch(`${BASE_URL}/orders`, { headers: getHeaders() });
-    if (!res.ok) throw new Error("Failed to load orders");
-    return res.json();
+    return parseResponse(res, "Failed to load orders");
   },
 
   async createOrder(productName, quantity, totalAmount) {
@@ -47,9 +62,7 @@ export const api = {
         totalAmount: Number(totalAmount),
       }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Failed to create order");
-    return data;
+    return parseResponse(res, "Failed to create order");
   },
 
   async cancelOrder(id) {
@@ -57,9 +70,7 @@ export const api = {
       method: "PUT",
       headers: getHeaders(),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "Failed to cancel order");
-    return data;
+    return parseResponse(res, "Failed to cancel order");
   },
 
   async sendChat(message) {
@@ -68,8 +79,6 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ message }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || "AI service error");
-    return data;
+    return parseResponse(res, "AI service error");
   },
 };
